@@ -1,3 +1,8 @@
+Video Demo: https://drive.google.com/file/d/1ezNf9_bJpoEp1idsQ2nhd9440c_I_Fxm/view?usp=sharing
+
+
+
+
 # BankPortal: Digital Savings and Fixed Deposit Portal
 
 ASP.NET Core 9 Web API, EF Core, SQL Server and a React + TypeScript UI. Customers manage a savings account and open fixed deposits;
