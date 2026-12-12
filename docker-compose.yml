@@ -60,6 +60,11 @@ services:
       RateLimit__AuthPermitPerMinute: "10"
       Jobs__Enabled: "true"
       Jobs__RunAtIst: "01:00"
+      # Optional: only the admin report export to S3 uses these. The app runs without them.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+      Aws__Bucket: ${AWS_BUCKET:-}
       Logging__Console__FormatterName: json
       Logging__Console__FormatterOptions__IncludeScopes: "true"
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning

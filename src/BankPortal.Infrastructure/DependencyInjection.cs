@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IInterestJobService, InterestJobService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddSingleton<Amazon.S3.IAmazonS3>(_ => new Amazon.S3.AmazonS3Client(Amazon.RegionEndpoint.GetBySystemName(config["AWS_REGION"] ?? "ap-southeast-2")));
+        services.AddScoped<IStatementStore, S3StatementStore>();
         services.Configure<JobOptions>(config.GetSection("Jobs"));
         services.AddHostedService<InterestBackgroundService>();
 

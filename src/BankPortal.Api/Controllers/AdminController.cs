@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using BankPortal.Application.Accounts;
 using BankPortal.Application.Admin;
@@ -43,4 +44,23 @@ public class AdminController(IInterestJobService job, IAdminService admin, TimeP
     [HttpGet("reports/deposits")]
     public async Task<ActionResult<DepositsReportDto>> DepositsReport(CancellationToken ct) =>
         Ok(await admin.GetDepositsReportAsync(ct));
+
+    // Builds a CSV of the deposits report, saves it to S3 and returns a 10 minute download link.
+    // The store is resolved only for this action, so the app and the other admin endpoints
+    // work without any AWS settings.
+    [HttpPost("reports/deposits/export")]
+    public async Task<IActionResult> ExportDepositsReport([FromServices] IStatementStore store, CancellationToken ct)
+    {
+        var r = await admin.GetDepositsReportAsync(ct);
+        var inv = CultureInfo.InvariantCulture;
+
+        var csv = "AsOf,Customers,Accounts,SavingsBalance,ActiveFds,ActiveFdPrincipal,TotalDeposits,AccruedInterest\n" +
+            string.Join(",", r.AsOf.ToString("yyyy-MM-dd"), r.CustomerCount, r.AccountCount,
+                r.SavingsBalance.ToString(inv), r.ActiveFdCount, r.ActiveFdPrincipal.ToString(inv),
+                r.TotalDeposits.ToString(inv), r.AccruedInterestOnActiveFds.ToString(inv)) + "\n";
+
+        var key = $"reports/deposits-{r.AsOf:yyyy-MM-dd}-{DateTime.UtcNow:HHmmss}.csv";
+        var url = await store.SaveAsync(key, csv, ct);
+        return Ok(new { url, expiresInMinutes = 10 });
+    }
 }

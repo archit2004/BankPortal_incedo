@@ -1,4 +1,4 @@
-# Demo script (about 15 minutes)
+# Demo script (about 17 minutes)
 
 Setup: `docker compose up -d --build`, open http://localhost:8080. The admin login is `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`.
 For the SQL steps, connect to `localhost,14330` as `sa` with `MSSQL_SA_PASSWORD` from `.env` (trust the certificate).
@@ -44,6 +44,20 @@ Say: the scheduler runs this nightly; the unique index and the payout key make i
 ```sql
 SELECT TOP 10 Action, Entity, ActorId, Details, CreatedAt FROM BankPortal.dbo.AuditLog ORDER BY Id DESC;
 ```
+
+## 7. Report export to S3 (2 min)
+Needs the `AWS_*` values in `.env` (see the README). There is no button for this yet, so use PowerShell.
+1. Log in as admin through the API and call the export endpoint:
+```powershell
+$body = @{ email = 'ADMIN_EMAIL'; password = 'ADMIN_PASSWORD' } | ConvertTo-Json
+$token = (Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType 'application/json' -Body $body).accessToken
+$h = @{ Authorization = "Bearer $token" }
+$r = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/admin/reports/deposits/export -Headers $h
+Invoke-WebRequest -Uri $r.url -OutFile report.csv; Get-Content report.csv
+```
+2. The CSV has the same figures as the **Deposits report** tab. In the S3 console the file is listed under `reports/`.
+3. Call the endpoint again with no token (401) and with the customer's token (403).
+Say: the bucket is private, the link is a presigned URL that expires in 10 minutes, and the IAM user can only put and get objects in this one bucket.
 
 ## Close with
 113 automated tests, CI that builds and smoke-tests the Docker stack, and the known gaps in `docs/architecture.md` (password reset, refresh-token storage, TLS, job locking).
